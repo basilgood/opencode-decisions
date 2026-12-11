@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import plugin from "../src/index"
-import { QUESTION_TYPES, decideCodemodeShape, supportsCodemodeOverrides } from "../src/logic"
+import { QUESTION_TYPES, decideCodemodeShape, decideOutput, supportsCodemodeOverrides } from "../src/logic"
 
 const PREV_FETCH = globalThis.fetch
 const PINNED = new Map<string, string | undefined>()
@@ -142,6 +142,33 @@ describe("decide Code Mode projection", () => {
     const parsed = JSON.parse(result.content)
     expect(parsed.summary).toBe("probe")
     expect(parsed.answers.q.noul).toBe(0.7)
+  })
+
+  test("the declared output schema matches the Code Mode projection", async () => {
+    const { decide } = await boot("2.4.0")
+    expect(decide.output).toEqual(decideCodemodeShape().output)
+  })
+
+  test("execute returns the structured output the host validates", async () => {
+    const { decide } = await boot("2.4.0")
+    const result = await decide.execute(
+      { summary: "probe", state: { probe: "state" }, questions: [{ id: "q", type: "noul", instructions: "ok?" }] },
+      { sessionID: "ses_codemode_output", signal: AbortSignal.timeout(10_000) },
+    )
+    expect(typeof result.output.cached).toBe("boolean")
+    expect(result.output.summary).toBe("probe")
+    expect(result.output.answers.q.noul).toBe(0.7)
+    expect(JSON.parse(result.content).answers.q.noul).toBe(0.7)
+  })
+
+  test("decideOutput normalizes answer shapes the schema cannot carry", () => {
+    expect(
+      decideOutput("s", { answers: { a: 0.9, b: { type: "choice", choice: true }, c: "x" } }, true),
+    ).toEqual({
+      summary: "s",
+      answers: { a: { type: "noul", noul: 0.9 }, b: { type: "choice", choice: "true" } },
+      cached: true,
+    })
   })
 
   test("older hosts keep the boolean form so tool registration cannot break", async () => {

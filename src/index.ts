@@ -185,6 +185,7 @@ import {
   CONSOLE_SYSTEMONE,
   QUESTION_TYPES,
   decideCodemodeShape,
+  decideOutput,
   supportsCodemodeOverrides,
   credentialChain,
   systemoneRoute,
@@ -5200,6 +5201,7 @@ export default Plugin.define({
             required: ["summary", "state", "questions"],
             additionalProperties: false,
           },
+          output: DECIDE_CODEMODE.output,
           options: {
             namespace: "jev",
             ...(supportsCodemodeOverrides((ctx as any).app?.version)
@@ -5215,6 +5217,7 @@ export default Plugin.define({
             )
             await context.progress?.({ status: `jev ${cached ? "(cached)" : ""}` })
             return {
+              output: decideOutput(input.summary, reply, cached),
               content: JSON.stringify({ summary: input.summary, ...reply, cached }, null, 2),
             }
           },

@@ -236,6 +236,27 @@ export function decideCodemodeShape(): {
   }
 }
 
+export function decideOutput(
+  summary: string,
+  reply: { answers?: Record<string, unknown> },
+  cached: boolean,
+): { summary: string; answers: Record<string, unknown>; cached: boolean } {
+  const answers: Record<string, unknown> = {}
+  for (const [id, value] of Object.entries(reply.answers ?? {})) {
+    if (typeof value === "number") {
+      if (Number.isFinite(value)) answers[id] = { type: "noul", noul: value }
+      continue
+    }
+    if (!value || typeof value !== "object") continue
+    const item = value as Record<string, unknown>
+    answers[id] =
+      item.choice !== undefined && typeof item.choice !== "string"
+        ? { ...item, choice: String(item.choice) }
+        : item
+  }
+  return { summary, answers, cached }
+}
+
 /** OpenCode 2.4.0 added per-tool Code Mode description/input/output overrides.
  * Older hosts only understand the boolean and would reject an object tool, so
  * registration keeps the boolean form there. */
